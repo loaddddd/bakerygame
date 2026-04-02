@@ -1,0 +1,92 @@
+let score = 0;
+let timeLeft = 30;
+let gameActive = false;
+let gameTimer;
+let spawnTimer;
+
+const scoreDisplay = document.getElementById('score');
+const timerDisplay = document.getElementById('timer');
+const gameBoard = document.getElementById('game-board');
+const startBtn = document.getElementById('start-btn');
+
+// 빵 종류 정의
+const bakeryItems = [
+    { type: 'conch', icon: '🐚', points: 100 },
+    { type: 'macaron', icon: '🍪', points: 500 }, // 마카롱은 특별 점수
+    { type: 'butter', icon: '🧈', points: 0.5 },  // 버터떡은 배수 적용
+    { type: 'cookie', icon: '🍩', points: 100 }
+];
+
+function startGame() {
+    score = 0;
+    timeLeft = 30;
+    gameActive = true;
+    scoreDisplay.textContent = score;
+    timerDisplay.textContent = timeLeft;
+    startBtn.style.display = 'none';
+
+    // 1초마다 남은 시간 감소
+    gameTimer = setInterval(() => {
+        timeLeft--;
+        timerDisplay.textContent = timeLeft;
+        if (timeLeft <= 0) endGame();
+    }, 1000);
+
+    // 1초마다 새로운 빵 생성
+    spawnTimer = setInterval(createTarget, 1000);
+}
+
+function createTarget() {
+    if (!gameActive) return;
+
+    const item = bakeryItems[Math.floor(Math.random() * bakeryItems.length)];
+    const target = document.createElement('div');
+    target.classList.add('target');
+    target.innerHTML = item.icon;
+
+    // 무작위 위치 설정 (게임 보드 안쪽)
+    const x = Math.random() * (gameBoard.offsetWidth - 60);
+    const y = Math.random() * (gameBoard.offsetHeight - 60);
+
+    target.style.left = `${x}px`;
+    target.style.top = `${y}px`;
+
+    // 클릭 이벤트
+    target.onclick = () => {
+        if (item.type === 'macaron') {
+            score += 500;
+        } else if (item.type === 'butter') {
+            score = Math.floor(score * 0.5); // 점수 50% 하락
+        } else {
+            score += 100;
+        }
+        
+        scoreDisplay.textContent = score;
+        target.remove(); // 클릭 시 사라짐
+    };
+
+    gameBoard.appendChild(target);
+
+    // 1.5초 뒤에 자동으로 사라짐 (못 눌렀을 때)
+    setTimeout(() => {
+        if (target.parentNode === gameBoard) {
+            target.remove();
+        }
+    }, 1500);
+}
+
+function endGame() {
+    gameActive = false;
+    clearInterval(gameTimer);
+    clearInterval(spawnTimer);
+    
+    // 남아있는 빵들 제거
+    const targets = document.querySelectorAll('.target');
+    targets.forEach(t => t.remove());
+
+    alert(`게임 종료! 당신의 최종 점수는 ${score}점입니다!`);
+    startBtn.style.display = 'block';
+    startBtn.textContent = '다시 도전하기';
+}
+
+startBtn.addEventListener('click', startGame);
